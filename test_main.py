@@ -8,7 +8,8 @@ import httpx
 from fastapi.testclient import TestClient
 from groq import APIConnectionError
 
-from main import PromptRequest, app, chat
+from controllers.chat import PromptRequest, chat
+from main import app
 
 
 class FakeStream:
@@ -45,7 +46,7 @@ class ChatTests(unittest.TestCase):
             close=AsyncMock(),
         )
         with patch.dict(os.environ, {"GROQ_API_KEY": "test-key"}), patch(
-            "main.AsyncGroq", return_value=groq_client
+            "services.chat.AsyncGroq", return_value=groq_client
         ):
             response = self.http.post("/chat", json={"prompt": "Hi"})
 
@@ -78,8 +79,8 @@ class ChatTests(unittest.TestCase):
             close=AsyncMock(),
         )
         with patch.dict(os.environ, {"GROQ_API_KEY": "test-key"}), patch(
-            "main.AsyncGroq", return_value=groq_client
-        ), self.assertLogs("main", level="ERROR"):
+            "services.chat.AsyncGroq", return_value=groq_client
+        ), self.assertLogs("services.chat", level="ERROR"):
             response = self.http.post("/chat", json={"prompt": "Hi"})
         self.assertEqual(response.status_code, 502)
         groq_client.close.assert_awaited_once()
@@ -99,7 +100,7 @@ class ChatTests(unittest.TestCase):
             await response.body_iterator.aclose()
 
         with patch.dict(os.environ, {"GROQ_API_KEY": "test-key"}), patch(
-            "main.AsyncGroq", return_value=groq_client
+            "services.chat.AsyncGroq", return_value=groq_client
         ):
             asyncio.run(consume_one_chunk())
         stream.close.assert_awaited_once()
@@ -122,8 +123,8 @@ class ChatTests(unittest.TestCase):
                 await anext(response.body_iterator)
 
         with patch.dict(os.environ, {"GROQ_API_KEY": "test-key"}), patch(
-            "main.AsyncGroq", return_value=groq_client
-        ), self.assertLogs("main", level="ERROR"):
+            "services.chat.AsyncGroq", return_value=groq_client
+        ), self.assertLogs("services.chat", level="ERROR"):
             asyncio.run(consume_stream())
         stream.close.assert_awaited_once()
         groq_client.close.assert_awaited_once()

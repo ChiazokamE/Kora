@@ -39,7 +39,10 @@ uv run fastapi deploy
 
 ## Project Structure
 
-- `main.py` - Your FastAPI application
+- `main.py` - FastAPI application and router registration
+- `controllers/` - HTTP endpoints, request validation, and response handling
+- `services/` - Application logic and Groq integration
+- `database/` - Place for future database connections and persistence; no database is configured yet
 - `pyproject.toml` - Project dependencies
 
 ## Learn More
