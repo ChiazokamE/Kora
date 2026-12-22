@@ -37,8 +37,21 @@ Send a Markdown (`.md` or `.markdown`), PDF, or Word (`.docx`) file:
 curl -X POST http://localhost:8000/ingest -F "file=@document.pdf"
 ```
 
-The response contains the filename and extracted text as JSON. Files are not
-stored or indexed. Markdown must be UTF-8; PDF extraction requires selectable
+The response contains the filename and extracted text as JSON. To upload
+multiple files, repeat the `file` field:
+
+```bash
+curl -X POST http://localhost:8000/ingest \
+  -F "file=@document.pdf" -F "file=@notes.md"
+```
+
+For multiple files, the response is an object containing `results` and `errors`
+arrays. Successful results retain their input order; each error includes the
+filename, a zero-based input `index`, a `status_code`, and `detail`. A batch
+returns HTTP 200 even if some or all files fail. A single-file request retains
+the original response and error status codes.
+
+Files are not stored or indexed. Markdown must be UTF-8; PDF extraction requires selectable
 text (no OCR), and encrypted PDFs are not supported. DOCX extraction includes
 body paragraphs and tables. Unsupported extensions return HTTP 415; unreadable
 documents and documents without extractable text return HTTP 422.

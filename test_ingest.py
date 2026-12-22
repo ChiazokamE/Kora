@@ -64,6 +64,56 @@ class IngestTests(unittest.TestCase):
         self.assertLess(text.index("Before table"), text.index("Table content"))
         self.assertLess(text.index("Table content"), text.index("After table"))
 
+    def test_extract_multiple_files(self):
+        response = self.client.post(
+            "/ingest",
+            files=[
+                ("file", ("first.md", b"First")),
+                ("file", ("second.pdf", make_pdf("Second"))),
+            ],
+        )
+        self.assertEqual(response.status_code, 200)
+        body = response.json()
+        self.assertEqual(body["errors"], [])
+        self.assertEqual([result["filename"] for result in body["results"]], ["first.md", "second.pdf"])
+        self.assertEqual(body["results"][0]["text"], "First")
+        self.assertIn("Second", body["results"][1]["text"])
+
+    def test_partial_batch_reports_each_error(self):
+        response = self.client.post(
+            "/ingest",
+            files=[
+                ("file", ("valid.md", b"Valid")),
+                ("file", ("legacy.doc", b"unsupported")),
+                ("file", ("broken.md", b"\xff")),
+                ("file", ("last.md", b"Last")),
+            ],
+        )
+        self.assertEqual(response.status_code, 200)
+        body = response.json()
+        self.assertEqual(
+            body["results"],
+            [{"filename": "valid.md", "text": "Valid"}, {"filename": "last.md", "text": "Last"}],
+        )
+        self.assertEqual(
+            body["errors"],
+            [
+                {"index": 1, "filename": "legacy.doc", "status_code": 415,
+                 "detail": "Supported formats are Markdown, PDF, and DOCX"},
+                {"index": 2, "filename": "broken.md", "status_code": 422,
+                 "detail": "Could not read the document"},
+            ],
+        )
+
+    def test_batch_with_only_invalid_files(self):
+        response = self.client.post(
+            "/ingest",
+            files=[("file", ("bad.txt", b"bad")), ("file", ("empty.md", b""))],
+        )
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.json()["results"], [])
+        self.assertEqual([error["status_code"] for error in response.json()["errors"]], [415, 422])
+
     def test_reject_unsupported_format(self):
         self.assertEqual(self.upload("notes.doc", b"legacy").status_code, 415)
 
