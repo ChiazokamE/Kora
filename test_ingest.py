@@ -1,0 +1,96 @@
+import io
+import unittest
+from zipfile import ZipFile
+
+from docx import Document
+from fastapi.testclient import TestClient
+from pypdf import PdfWriter
+from pypdf.generic import DecodedStreamObject, DictionaryObject, NameObject
+
+from main import app
+
+
+def make_pdf(text: str = "", password: str | None = None) -> bytes:
+    writer = PdfWriter()
+    page = writer.add_blank_page(width=200, height=200)
+    if text:
+        font = DictionaryObject(
+            {
+                NameObject("/Type"): NameObject("/Font"),
+                NameObject("/Subtype"): NameObject("/Type1"),
+                NameObject("/BaseFont"): NameObject("/Helvetica"),
+            }
+        )
+        page[NameObject("/Resources")] = DictionaryObject(
+            {NameObject("/Font"): DictionaryObject({NameObject("/F1"): font})}
+        )
+        content = DecodedStreamObject()
+        content.set_data(f"BT /F1 12 Tf 10 100 Td ({text}) Tj ET".encode())
+        page[NameObject("/Contents")] = writer._add_object(content)
+    if password:
+        writer.encrypt(password)
+    output = io.BytesIO()
+    writer.write(output)
+    return output.getvalue()
+
+
+class IngestTests(unittest.TestCase):
+    def setUp(self):
+        self.client = TestClient(app)
+
+    def upload(self, filename: str, content: bytes):
+        return self.client.post("/ingest", files={"file": (filename, content)})
+
+    def test_extract_markdown(self):
+        response = self.upload("notes.MD", "# Hello\nWorld".encode())
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.json(), {"filename": "notes.MD", "text": "# Hello\nWorld"})
+
+    def test_extract_pdf(self):
+        response = self.upload("notes.pdf", make_pdf("Hello PDF"))
+        self.assertEqual(response.status_code, 200)
+        self.assertIn("Hello PDF", response.json()["text"])
+
+    def test_extract_docx_paragraphs_and_tables_in_order(self):
+        document = Document()
+        document.add_paragraph("Before table")
+        document.add_table(rows=1, cols=2).rows[0].cells[0].text = "Table content"
+        document.add_paragraph("After table")
+        output = io.BytesIO()
+        document.save(output)
+        response = self.upload("notes.docx", output.getvalue())
+        self.assertEqual(response.status_code, 200)
+        text = response.json()["text"]
+        self.assertLess(text.index("Before table"), text.index("Table content"))
+        self.assertLess(text.index("Table content"), text.index("After table"))
+
+    def test_reject_unsupported_format(self):
+        self.assertEqual(self.upload("notes.doc", b"legacy").status_code, 415)
+
+    def test_reject_invalid_documents(self):
+        output = io.BytesIO()
+        with ZipFile(output, "w") as archive:
+            archive.writestr("not-a-document", "test")
+        cases = [
+            ("notes.md", b"\xff"),
+            ("notes.pdf", b"not a pdf"),
+            ("notes.docx", b"not a docx"),
+            ("notes.docx", output.getvalue()),
+        ]
+        for filename, content in cases:
+            with self.subTest(filename=filename, content=content):
+                self.assertEqual(self.upload(filename, content).status_code, 422)
+
+    def test_reject_no_extractable_text(self):
+        self.assertEqual(self.upload("blank.pdf", make_pdf()).status_code, 422)
+        self.assertEqual(self.upload("blank.md", b" \n").status_code, 422)
+
+    def test_reject_encrypted_pdf(self):
+        self.assertEqual(self.upload("locked.pdf", make_pdf(password="secret")).status_code, 422)
+
+    def test_file_is_required(self):
+        self.assertEqual(self.client.post("/ingest").status_code, 422)
+
+
+if __name__ == "__main__":
+    unittest.main()

@@ -29,6 +29,20 @@ failure to start the Groq request returns HTTP 502. If the upstream stream fails
 after the response has started, the connection terminates and the response may
 be incomplete.
 
+### Upload and extract a document
+
+Send a Markdown (`.md` or `.markdown`), PDF, or Word (`.docx`) file:
+
+```bash
+curl -X POST http://localhost:8000/ingest -F "file=@document.pdf"
+```
+
+The response contains the filename and extracted text as JSON. Files are not
+stored or indexed. Markdown must be UTF-8; PDF extraction requires selectable
+text (no OCR), and encrypted PDFs are not supported. DOCX extraction includes
+body paragraphs and tables. Unsupported extensions return HTTP 415; unreadable
+documents and documents without extractable text return HTTP 422.
+
 ### Deploy to FastAPI Cloud
 
 Sign up and log in at https://fastapicloud.com, then deploy with:
