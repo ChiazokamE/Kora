@@ -5,6 +5,7 @@ requires-python = ">=3.11"
 dependencies = [
     "fastapi[standard]>=0.165.1",
     "groq>=1.7.0",
+    "langchain-text-splitters>=1.2.0",
     "litellm>=1.115.0",
     "openai>=3.76.0",
     "pypdf>=7.4.2",

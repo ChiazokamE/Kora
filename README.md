@@ -39,6 +39,8 @@ curl -X POST http://localhost:8000/ingest -F "file=@document.pdf"
 
 Set `GROQ_API_KEY` in the server's environment before uploading. Extracted
 document text is sent to Groq's `openai/gpt-oss-20b` model for chunking.
+If Groq reports a JSON generation failure, the service retries and may split
+the document into overlapping sections; persistent failures are reported.
 The response contains the filename, extracted text, and a `chunks` array.
 Chunks target about 1,000 characters, with up to 100 characters of overlap.
 To upload multiple files, repeat the `file` field:
