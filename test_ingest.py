@@ -1,5 +1,6 @@
 import io
 import unittest
+from unittest.mock import patch
 from zipfile import ZipFile
 
 from docx import Document
@@ -8,6 +9,7 @@ from pypdf import PdfWriter
 from pypdf.generic import DecodedStreamObject, DictionaryObject, NameObject
 
 from main import app
+from services.document_chunking import ChunkingFailed, ChunkingNotConfigured
 
 
 def make_pdf(text: str = "", password: str | None = None) -> bytes:
@@ -37,6 +39,9 @@ def make_pdf(text: str = "", password: str | None = None) -> bytes:
 class IngestTests(unittest.TestCase):
     def setUp(self):
         self.client = TestClient(app)
+        patcher = patch("controllers.ingest.chunk_document", side_effect=lambda text: [text])
+        self.chunk_document = patcher.start()
+        self.addCleanup(patcher.stop)
 
     def upload(self, filename: str, content: bytes):
         return self.client.post("/ingest", files={"file": (filename, content)})
@@ -44,7 +49,10 @@ class IngestTests(unittest.TestCase):
     def test_extract_markdown(self):
         response = self.upload("notes.MD", "# Hello\nWorld".encode())
         self.assertEqual(response.status_code, 200)
-        self.assertEqual(response.json(), {"filename": "notes.MD", "text": "# Hello\nWorld"})
+        self.assertEqual(
+            response.json(),
+            {"filename": "notes.MD", "text": "# Hello\nWorld", "chunks": ["# Hello\nWorld"]},
+        )
 
     def test_extract_pdf(self):
         response = self.upload("notes.pdf", make_pdf("Hello PDF"))
@@ -77,7 +85,9 @@ class IngestTests(unittest.TestCase):
         self.assertEqual(body["errors"], [])
         self.assertEqual([result["filename"] for result in body["results"]], ["first.md", "second.pdf"])
         self.assertEqual(body["results"][0]["text"], "First")
+        self.assertEqual(body["results"][0]["chunks"], ["First"])
         self.assertIn("Second", body["results"][1]["text"])
+        self.assertEqual(self.chunk_document.call_count, 2)
 
     def test_partial_batch_reports_each_error(self):
         response = self.client.post(
@@ -93,7 +103,10 @@ class IngestTests(unittest.TestCase):
         body = response.json()
         self.assertEqual(
             body["results"],
-            [{"filename": "valid.md", "text": "Valid"}, {"filename": "last.md", "text": "Last"}],
+            [
+                {"filename": "valid.md", "text": "Valid", "chunks": ["Valid"]},
+                {"filename": "last.md", "text": "Last", "chunks": ["Last"]},
+            ],
         )
         self.assertEqual(
             body["errors"],
@@ -140,6 +153,25 @@ class IngestTests(unittest.TestCase):
 
     def test_file_is_required(self):
         self.assertEqual(self.client.post("/ingest").status_code, 422)
+
+    def test_missing_groq_configuration(self):
+        self.chunk_document.side_effect = ChunkingNotConfigured
+        response = self.upload("notes.md", b"Valid")
+        self.assertEqual(response.status_code, 503)
+        self.assertEqual(response.json()["detail"], "GROQ_API_KEY is not configured")
+
+    def test_chunking_failure_is_reported_per_file(self):
+        self.chunk_document.side_effect = [ChunkingFailed(), ["Second"]]
+        response = self.client.post(
+            "/ingest",
+            files=[("file", ("first.md", b"First")), ("file", ("second.md", b"Second"))],
+        )
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.json()["errors"], [
+            {"index": 0, "filename": "first.md", "status_code": 502,
+             "detail": "Groq chunking failed"},
+        ])
+        self.assertEqual(response.json()["results"][0]["chunks"], ["Second"])
 
 
 if __name__ == "__main__":

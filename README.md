@@ -37,8 +37,11 @@ Send a Markdown (`.md` or `.markdown`), PDF, or Word (`.docx`) file:
 curl -X POST http://localhost:8000/ingest -F "file=@document.pdf"
 ```
 
-The response contains the filename and extracted text as JSON. To upload
-multiple files, repeat the `file` field:
+Set `GROQ_API_KEY` in the server's environment before uploading. Extracted
+document text is sent to Groq's `openai/gpt-oss-20b` model for chunking.
+The response contains the filename, extracted text, and a `chunks` array.
+Chunks target about 1,000 characters, with up to 100 characters of overlap.
+To upload multiple files, repeat the `file` field:
 
 ```bash
 curl -X POST http://localhost:8000/ingest \
@@ -55,6 +58,8 @@ Files are not stored or indexed. Markdown must be UTF-8; PDF extraction requires
 text (no OCR), and encrypted PDFs are not supported. DOCX extraction includes
 body paragraphs and tables. Unsupported extensions return HTTP 415; unreadable
 documents and documents without extractable text return HTTP 422.
+Missing Groq configuration returns HTTP 503; a failed Groq request or invalid
+model response returns HTTP 502. Batch responses report these errors per file.
 
 ### Deploy to FastAPI Cloud
 
