@@ -2,7 +2,7 @@ from pathlib import Path
 # from openai import OpenAI
 from groq import Groq
 from dotenv import load_dotenv
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, ConfigDict, Field
 # from chromadb import PersistentClient
 from tqdm import tqdm
 from multiprocessing import Pool
@@ -30,6 +30,7 @@ class Result(BaseModel):
     metadata: dict
 
 class Chunk(BaseModel):
+    model_config = ConfigDict(extra="forbid")
     headline: str = Field(
         description="A brief heading for this chunk, typically a few words, that is most likely to be surfaced in a query",
     )
@@ -47,7 +48,9 @@ class Chunk(BaseModel):
         )
 
 class Chunks(BaseModel):
+    model_config = ConfigDict(extra="forbid")
     chunks: list[Chunk]
+    
 
 Chunks_schema = {"type": "json_schema", "json_schema": {"name": "chunks", "strict": True, "schema": Chunks.model_json_schema()}}
 
@@ -88,13 +91,16 @@ def process_document(document):
     doc_as_chunks = Chunks.model_validate_json(reply).chunks
     return [chunk.as_result(document) for chunk in doc_as_chunks]
 
+# def create_chunks(documents):
+#     """
+#     Create chunks using a number of workers in parallel.
+#     If you get a rate limit error, set the WORKERS to 1.
+#     """
+#     chunks = []
+#     with Pool(processes=WORKERS) as pool:
+#         for result in tqdm(pool.imap_unordered(process_document, documents), total=len(documents)):
+#             chunks.extend(result)
+#     return chunks
+
 def create_chunks(documents):
-    """
-    Create chunks using a number of workers in parallel.
-    If you get a rate limit error, set the WORKERS to 1.
-    """
-    chunks = []
-    with Pool(processes=WORKERS) as pool:
-        for result in tqdm(pool.imap_unordered(process_document, documents), total=len(documents)):
-            chunks.extend(result)
-    return chunks
+    return [chunk for document in documents for chunk in process_document(document)]
