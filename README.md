@@ -37,12 +37,10 @@ Send a Markdown (`.md` or `.markdown`), PDF, or Word (`.docx`) file:
 curl -X POST http://localhost:8000/ingest -F "file=@document.pdf"
 ```
 
-Set `GROQ_API_KEY` in the server's environment before uploading. Extracted
-document text is sent to Groq's `openai/gpt-oss-20b` model for chunking.
-If Groq reports a JSON generation failure, the service retries and may split
-the document into overlapping sections; persistent failures are reported.
-The response contains the filename, extracted text, and a `chunks` array.
-Chunks target about 1,000 characters, with up to 100 characters of overlap.
+Set `GROQ_API_KEY` and `HF_TOKEN` in the server's environment before uploading.
+Extracted text is split into chunks and sent to Hugging Face for embeddings.
+Chunks are stored in the local Chroma collection. Re-uploading a filename
+replaces its previous chunks without removing other files' chunks.
 To upload multiple files, repeat the `file` field:
 
 ```bash
@@ -56,7 +54,7 @@ filename, a zero-based input `index`, a `status_code`, and `detail`. A batch
 returns HTTP 200 even if some or all files fail. A single-file request retains
 the original response and error status codes.
 
-Files are not stored or indexed. Markdown must be UTF-8; PDF extraction requires selectable
+Original files are not stored. Markdown must be UTF-8; PDF extraction requires selectable
 text (no OCR), and encrypted PDFs are not supported. DOCX extraction includes
 body paragraphs and tables. Unsupported extensions return HTTP 415; unreadable
 documents and documents without extractable text return HTTP 422.

@@ -4,6 +4,7 @@ from pydantic import BaseModel
 from services.document_chunking import (
     create_chunks,
 )
+from services.document_embedding import create_embeddings
 from services.document_extraction import (
     InvalidDocument,
     UnsupportedDocument,
@@ -68,6 +69,6 @@ def ingest(file: list[UploadFile] = File(...)):
             )
 
     chunks = create_chunks(results)
-    print(chunks, "<<<<_----->>>>>>")
+    create_embeddings(chunks)
     
     return BatchIngestResponse(results=results, errors=errors)
