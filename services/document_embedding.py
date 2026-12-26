@@ -1,6 +1,3 @@
-from collections import defaultdict
-import json
-
 from chromadb import PersistentClient
 from langchain_huggingface import HuggingFaceEmbeddings
 import os
@@ -22,30 +19,20 @@ client = OpenAI(
 )
 
 def create_embeddings(chunks):
-    if not chunks:
-        return
+    chroma = PersistentClient(path=DB_NAME)
+    if collection_name in [c.name for c in chroma.list_collections()]:
+        chroma.delete_collection(collection_name)
 
     texts = [chunk.page_content for chunk in chunks]
-    metas = [chunk.metadata for chunk in chunks]
-    indices = defaultdict(int)
-    ids = []
-    for metadata in metas:
-        filename = metadata["filename"]
-        ids.append(json.dumps([filename, indices[filename]]))
-        indices[filename] += 1
-
     embeddings = client.embeddings.create(model=embedding_model, input=texts).data
+
+    print(embeddings, "<<<<_----->>>>>>")
     vectors = [e.embedding for e in embeddings]
 
-    chroma = PersistentClient(path=DB_NAME)
     collection = chroma.get_or_create_collection(collection_name)
-    existing_ids = set()
-    for filename in indices:
-        existing_ids.update(collection.get(where={"filename": filename}, include=[])["ids"])
+
+    ids = [str(i) for i in range(len(chunks))]
+    metas = [chunk.metadata for chunk in chunks]
 
     collection.upsert(ids=ids, embeddings=vectors, documents=texts, metadatas=metas)
-    stale_ids = existing_ids.difference(ids)
-    if stale_ids:
-        collection.delete(ids=list(stale_ids))
-
-    print(f"Vectorstore contains {collection.count()} documents")
+    print(f"Vectorstore created with {collection.count()} documents")
