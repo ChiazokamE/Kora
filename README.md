@@ -101,6 +101,24 @@ failure to start the Groq request returns HTTP 502. If the upstream stream fails
 after the response has started, the connection terminates and the response may
 be incomplete.
 
+### Answer questions about uploaded documents
+
+After uploading documents, send a question and optional conversation history to
+`/answer`:
+
+```bash
+curl http://localhost:8000/answer \
+  -H "Content-Type: application/json" \
+  -d '{"question":"What does it say?", "history":[{"role":"user","content":"Summarize the document."},{"role":"assistant","content":"It discusses the project."}]}'
+```
+
+The API embeds the question with the same model used for ingestion, retrieves
+up to 10 closest chunks, and sends them with the history and question to Groq.
+The response is JSON: `{"answer": "..."}`. History is supplied by the caller
+and is not stored. Invalid input returns HTTP 422, a missing collection returns
+HTTP 404, a missing Groq API key returns HTTP 503, and a failed or empty Groq
+response returns HTTP 502.
+
 ### Upload and extract a document
 
 Send a Markdown (`.md` or `.markdown`), PDF, or Word (`.docx`) file:

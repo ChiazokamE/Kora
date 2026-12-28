@@ -11,11 +11,15 @@ def get_embedding_model():
     return SentenceTransformer("sentence-transformers/all-MiniLM-L6-v2")
 
 
-def create_embeddings(chunks):
-    chroma = HttpClient(
+def get_chroma_client():
+    return HttpClient(
         host=os.getenv("CHROMA_HOST", "localhost"),
         port=int(os.getenv("CHROMA_PORT", "8001")),
     )
+
+
+def create_embeddings(chunks):
+    chroma = get_chroma_client()
     if collection_name in [c.name for c in chroma.list_collections()]:
         chroma.delete_collection(collection_name)
 
