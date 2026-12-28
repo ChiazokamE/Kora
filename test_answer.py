@@ -8,7 +8,7 @@ from unittest.mock import AsyncMock, patch
 import httpx
 from chromadb import PersistentClient
 from fastapi.testclient import TestClient
-from groq import APIConnectionError
+from openai import APIConnectionError, AsyncOpenAI
 
 from main import app
 
@@ -48,7 +48,7 @@ class AnswerTests(unittest.TestCase):
             patch.dict(os.environ, {"GROQ_API_KEY": "test-key"}),
             patch("controllers.answer.get_chroma_client", return_value=self.chroma),
             patch("controllers.answer.get_embedding_model", return_value=self.model),
-            patch("controllers.answer.AsyncGroq", return_value=self.groq),
+            patch("controllers.answer.AsyncOpenAI", return_value=self.groq),
         ):
             response = self.http.post(
                 "/answer", json={"question": " What next? ", "history": history}
@@ -71,7 +71,7 @@ class AnswerTests(unittest.TestCase):
             patch.dict(os.environ, {"GROQ_API_KEY": "test-key"}),
             patch("controllers.answer.get_chroma_client", return_value=self.chroma),
             patch("controllers.answer.get_embedding_model", return_value=self.model),
-            patch("controllers.answer.AsyncGroq", return_value=self.groq),
+            patch("controllers.answer.AsyncOpenAI", return_value=self.groq),
         ):
             response = self.http.post("/answer", json={"question": "Question"})
         self.assertEqual(response.status_code, 200)
@@ -85,7 +85,7 @@ class AnswerTests(unittest.TestCase):
             patch.dict(os.environ, {"GROQ_API_KEY": "test-key"}),
             patch("controllers.answer.get_chroma_client", return_value=self.chroma),
             patch("controllers.answer.get_embedding_model", return_value=self.model),
-            patch("controllers.answer.AsyncGroq", return_value=self.groq),
+            patch("controllers.answer.AsyncOpenAI", return_value=self.groq),
         ):
             response = self.http.post("/answer", json={"question": "Question"})
         self.assertEqual(response.status_code, 200)
@@ -108,7 +108,7 @@ class AnswerTests(unittest.TestCase):
         with (
             patch.dict(os.environ, {"GROQ_API_KEY": "test-key"}),
             patch("controllers.answer.get_chroma_client", return_value=self.chroma),
-            patch("controllers.answer.AsyncGroq") as groq,
+            patch("controllers.answer.AsyncOpenAI") as groq,
         ):
             response = self.http.post("/answer", json={"question": "Hi"})
         self.assertEqual(response.status_code, 404)
@@ -128,12 +128,59 @@ class AnswerTests(unittest.TestCase):
                 patch.dict(os.environ, {"GROQ_API_KEY": "test-key"}),
                 patch("controllers.answer.get_chroma_client", return_value=self.chroma),
                 patch("controllers.answer.get_embedding_model", return_value=self.model),
-                patch("controllers.answer.AsyncGroq", return_value=self.groq),
+                patch("controllers.answer.AsyncOpenAI", return_value=self.groq),
                 self.assertLogs("controllers.answer", level="ERROR"),
             ):
                 response = self.http.post("/answer", json={"question": "Hi"})
             self.assertEqual(response.status_code, 502)
             self.groq.close.assert_awaited_once()
+
+    def test_real_async_client_handles_consecutive_requests(self):
+        requests = []
+        clients = []
+
+        def respond(request):
+            requests.append(request)
+            return httpx.Response(
+                200,
+                json={
+                    "id": "test",
+                    "object": "chat.completion",
+                    "created": 0,
+                    "model": "openai/gpt-oss-120b",
+                    "choices": [{
+                        "index": 0,
+                        "finish_reason": "stop",
+                        "message": {"role": "assistant", "content": "The answer"},
+                    }],
+                },
+            )
+
+        def create_client(**kwargs):
+            client = AsyncOpenAI(
+                **kwargs,
+                http_client=httpx.AsyncClient(transport=httpx.MockTransport(respond)),
+            )
+            clients.append(client)
+            return client
+
+        with (
+            patch.dict(os.environ, {"GROQ_API_KEY": "test-key"}),
+            patch("controllers.answer.get_chroma_client", return_value=self.chroma),
+            patch("controllers.answer.get_embedding_model", return_value=self.model),
+            patch("controllers.answer.AsyncOpenAI", side_effect=create_client),
+        ):
+            responses = [
+                self.http.post("/answer", json={"question": "Hi"}) for _ in range(2)
+            ]
+
+        self.assertEqual([response.status_code for response in responses], [200, 200])
+        self.assertEqual([response.json() for response in responses], [
+            {"answer": "The answer"}, {"answer": "The answer"},
+        ])
+        self.assertEqual(len(requests), 2)
+        self.assertEqual(len(clients), 2)
+        self.assertTrue(all(client.is_closed() for client in clients))
 
 
 if __name__ == "__main__":

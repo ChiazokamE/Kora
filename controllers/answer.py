@@ -2,13 +2,12 @@ import json
 import logging
 import os
 from typing import Annotated, Literal
-from openai import OpenAI
 
 from chromadb.errors import NotFoundError
 from fastapi import APIRouter, HTTPException
 from fastapi.concurrency import run_in_threadpool
-from groq import APIError, AsyncGroq
-from groq.types.chat import ChatCompletionMessageParam
+from openai import APIError, AsyncOpenAI
+from openai.types.chat import ChatCompletionMessageParam
 from pydantic import BaseModel, Field, StringConstraints
 
 from services.document_embedding import (
@@ -43,22 +42,20 @@ def retrieve_context(question: str) -> list[str]:
     results = collection.query(
         query_embeddings=embedding, n_results=10, include=["documents"]
     )
-    print(results, "#######")
     documents = results["documents"]
+    print(results["documents"], "#######")
     if documents is None:
         raise ValueError("Chroma did not return the requested documents")
     return documents[0] if documents else []
 
 
-groq_api_key = os.getenv('GROQ_API_KEY')
 MODEL = "openai/gpt-oss-120b"
 groq_url = "https://api.groq.com/openai/v1"
-groq = OpenAI(api_key=groq_api_key, base_url=groq_url)
 
 @router.post("/answer", response_model=AnswerResponse)
 async def answer(request: AnswerRequest) -> AnswerResponse:
-    # api_key = os.getenv("GROQ_API_KEY")
-    if not groq_api_key:
+    api_key = os.getenv("GROQ_API_KEY")
+    if not api_key:
         raise HTTPException(status_code=503, detail="GROQ_API_KEY is not configured")
 
     try:
@@ -77,7 +74,6 @@ async def answer(request: AnswerRequest) -> AnswerResponse:
             ),
         }
     ]
-    print(messages, "i reached here #######")
     for message in request.history:
         if message.role == "user":
             messages.append({"role": "user", "content": message.content})
@@ -85,17 +81,17 @@ async def answer(request: AnswerRequest) -> AnswerResponse:
             messages.append({"role": "assistant", "content": message.content})
     messages.append({"role": "user", "content": request.question})
 
-    # client = AsyncGroq(api_key=api_key)
+    client = AsyncOpenAI(api_key=api_key, base_url=groq_url)
     try:
-        completion = await groq.chat.completions.create(
+        completion = await client.chat.completions.create(
             messages=messages,
-            model="openai/gpt-oss-120b",
+            model=MODEL,
         )
     except APIError as exc:
         logger.exception("Groq answer request failed")
         raise HTTPException(status_code=502, detail="Groq request failed") from exc
     finally:
-        await groq.close()
+        await client.close()
 
     if not completion.choices or not completion.choices[0].message.content:
         logger.error("Groq returned an empty answer")
