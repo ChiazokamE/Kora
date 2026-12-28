@@ -22,7 +22,6 @@ def create_embeddings(chunks):
     texts = [chunk.page_content for chunk in chunks]
     embeddings = get_embedding_model().encode(texts)
 
-    print(embeddings, "<<<<_----->>>>>>")
 
     collection = chroma.get_or_create_collection(collection_name)
 
