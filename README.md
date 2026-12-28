@@ -1,16 +1,88 @@
 # kora-grid
 
-A project created with FastAPI CLI.
+A FastAPI application that extracts documents, creates embeddings, and stores
+them in Chroma.
 
-## Quick Start
+## Docker setup
 
-### Start the development server
+### 1. Prepare
+
+Install and start Docker Desktop (or Docker Engine with the Compose plugin).
+Create a local environment file if you do not already have one:
+
+```bash
+cp .env.example .env
+```
+
+Set `GROQ_API_KEY` in `.env`. `HF_TOKEN` is optional for the
+public embedding model. Do not commit `.env`.
+
+### 2. Build and start
+
+From the project directory:
+
+```bash
+docker compose up --build -d
+docker compose ps
+docker compose logs -f app
+```
+
+The first build downloads Python dependencies, including PyTorch, and can take
+significant time and disk space. Open http://localhost:8000/docs for the API
+documentation. The first document upload downloads the embedding model; the
+model cache persists in a Docker volume. To leave the log viewer, press Ctrl+C.
+
+### 3. Stop, restart, and reset
+
+```bash
+# Stop containers without deleting the database
+docker compose down
+
+# Start again, rebuilding if source or dependencies changed
+docker compose up --build -d
+
+# View logs for both services
+docker compose logs -f
+```
+
+To **permanently delete all Chroma vectors and the downloaded model cache**:
+
+```bash
+docker compose down --volumes
+docker compose up --build -d
+```
+
+The next upload downloads the model again. Resetting does not touch the old
+`kora_db` directory described below.
+
+### How it works
+
+1. `Dockerfile` builds the API image using Python 3.12 and installs the
+   dependencies from `uv.lock`. `.dockerignore` excludes local environments,
+   secrets, and the old database from the build context.
+2. `compose.yaml` starts two services: `app` for FastAPI and `chroma` for the
+   database. Compose waits for Chroma's heartbeat before starting the API.
+3. The application uses `CHROMA_HOST=chroma` and `CHROMA_PORT=8000` to
+   connect over Compose's private network. On your computer, the API is at
+   `localhost:8000` and Chroma is at `localhost:8001`; both published ports
+   listen only on localhost. This setup is intended for local development.
+4. Chroma writes to `/data` inside its container, backed by the Docker-managed
+   `chroma_data` volume, not by a directory in this repository. Ordinary
+   container restarts and `docker compose down` preserve this volume.
+   The separate `model_cache` volume stores downloaded Hugging Face models.
+
+
+### Run the API outside Docker
+
+Start Chroma with `docker compose up -d chroma`, set `GROQ_API_KEY` in your
+environment or `.env`, and run:
 
 ```bash
 uv run fastapi dev
 ```
 
-Visit http://localhost:8000
+The API defaults to `localhost:8001` for Chroma outside Docker; override
+`CHROMA_HOST` and `CHROMA_PORT` if needed.
 
 ### Stream a Groq response
 
@@ -23,7 +95,7 @@ curl -N http://localhost:8000/chat \
   -d '{"prompt": "tell me a little history about charlie chaplin"}'
 ```
 
-The response is streamed as plain text using Groq's `openai/gpt-oss-20b` model.
+The response is streamed as plain text using Groq's `openai/gpt-oss-120b` model.
 An empty prompt returns HTTP 422, a missing API key returns HTTP 503, and a
 failure to start the Groq request returns HTTP 502. If the upstream stream fails
 after the response has started, the connection terminates and the response may
@@ -37,10 +109,10 @@ Send a Markdown (`.md` or `.markdown`), PDF, or Word (`.docx`) file:
 curl -X POST http://localhost:8000/ingest -F "file=@document.pdf"
 ```
 
-Set `GROQ_API_KEY` and `HF_TOKEN` in the server's environment before uploading.
-Extracted text is split into chunks and sent to Hugging Face for embeddings.
-Chunks are stored in the local Chroma collection. Re-uploading a filename
-replaces its previous chunks without removing other files' chunks.
+Extracted text is split into chunks and embedded locally using the
+`sentence-transformers/all-MiniLM-L6-v2` model. Chunks are stored in the
+Chroma collection. **Each upload replaces the entire collection**, including
+chunks from previous uploads.
 To upload multiple files, repeat the `file` field:
 
 ```bash
@@ -48,18 +120,15 @@ curl -X POST http://localhost:8000/ingest \
   -F "file=@document.pdf" -F "file=@notes.md"
 ```
 
-For multiple files, the response is an object containing `results` and `errors`
+The response is an object containing `results` and `errors`
 arrays. Successful results retain their input order; each error includes the
 filename, a zero-based input `index`, a `status_code`, and `detail`. A batch
-returns HTTP 200 even if some or all files fail. A single-file request retains
-the original response and error status codes.
+reports individual extraction errors in the response.
 
 Original files are not stored. Markdown must be UTF-8; PDF extraction requires selectable
 text (no OCR), and encrypted PDFs are not supported. DOCX extraction includes
 body paragraphs and tables. Unsupported extensions return HTTP 415; unreadable
 documents and documents without extractable text return HTTP 422.
-Missing Groq configuration returns HTTP 503; a failed Groq request or invalid
-model response returns HTTP 502. Batch responses report these errors per file.
 
 ### Deploy to FastAPI Cloud
 
@@ -74,7 +143,8 @@ uv run fastapi deploy
 - `main.py` - FastAPI application and router registration
 - `controllers/` - HTTP endpoints, request validation, and response handling
 - `services/` - Application logic and Groq integration
-- `database/` - Place for future database connections and persistence; no database is configured yet
+- `compose.yaml` - API, Chroma, networking, and persistent volumes
+- `Dockerfile` - API image build
 - `pyproject.toml` - Project dependencies
 
 ## Learn More
