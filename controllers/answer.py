@@ -87,6 +87,7 @@ async def answer(request: AnswerRequest) -> AnswerResponse:
             messages=messages,
             model=MODEL,
         )
+        print(completion, "i reached here #######")
     except APIError as exc:
         logger.exception("Groq answer request failed")
         raise HTTPException(status_code=502, detail="Groq request failed") from exc
