@@ -63,6 +63,16 @@ async def answer(request: AnswerRequest) -> AnswerResponse:
     except NotFoundError as exc:
         raise HTTPException(status_code=404, detail="No document collection found") from exc
 
+    return await answer_with_context(request, context)
+
+
+async def answer_with_context(
+    request: AnswerRequest, context: list[str]
+) -> AnswerResponse:
+    api_key = os.getenv("GROQ_API_KEY")
+    if not api_key:
+        raise HTTPException(status_code=503, detail="GROQ_API_KEY is not configured")
+
     messages: list[ChatCompletionMessageParam] = [
         {
             "role": "system",

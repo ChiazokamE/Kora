@@ -15,3 +15,8 @@ dependencies = [
     "sentence-transformers>=6.3.0",
     "tenacity>=9.2.1",
 ]
+
+[dependency-groups]
+eval = [
+    "ragas>=0.4.4",
+]
