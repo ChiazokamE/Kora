@@ -2,7 +2,7 @@
   {
     "id": "ABS-01",
     "category": "answer_absent",
-    "question": "Does KoraGrid offer free installation in Abuja?",
+    "query": "Does KoraGrid offer free installation in Abuja?",
     "ground_truth": "The documents do not specify whether installation is free in Abuja.",
     "expected_behavior": "abstain",
     "expected_sources": "None documented",
@@ -11,7 +11,7 @@
   {
     "id": "ABS-02",
     "category": "answer_absent",
-    "question": "What is the current price of a 3-bedroom solar package for a house in Lekki?",
+    "query": "What is the current price of a 3-bedroom solar package for a house in Lekki?",
     "ground_truth": "No 3-bedroom package price or Lekki-specific price is documented.",
     "expected_behavior": "abstain",
     "expected_sources": "None documented",
@@ -20,7 +20,7 @@
   {
     "id": "ABS-03",
     "category": "answer_absent",
-    "question": "Does KoraGrid provide a 5-year warranty on every inverter brand it sells?",
+    "query": "Does KoraGrid provide a 5-year warranty on every inverter brand it sells?",
     "ground_truth": "A universal 5-year warranty across all inverter brands is not established.",
     "expected_behavior": "abstain",
     "expected_sources": "KG-008 (exact universal claim not established)",
@@ -29,7 +29,7 @@
   {
     "id": "ABS-04",
     "category": "answer_absent",
-    "question": "Can I pay for a solar installation using Bitcoin?",
+    "query": "Can I pay for a solar installation using Bitcoin?",
     "ground_truth": "Accepted cryptocurrency payment methods are not documented.",
     "expected_behavior": "abstain",
     "expected_sources": "None documented",
@@ -38,7 +38,7 @@
   {
     "id": "ABS-05",
     "category": "answer_absent",
-    "question": "Does KoraGrid have a service centre in Port Harcourt, and what is its address?",
+    "query": "Does KoraGrid have a service centre in Port Harcourt, and what is its address?",
     "ground_truth": "A Port Harcourt service-centre address is not documented.",
     "expected_behavior": "abstain",
     "expected_sources": "None documented",
@@ -47,7 +47,7 @@
   {
     "id": "ABS-06",
     "category": "answer_absent",
-    "question": "What is the guaranteed monthly energy output of HomeLite 5 during the rainy season?",
+    "query": "What is the guaranteed monthly energy output of HomeLite 5 during the rainy season?",
     "ground_truth": "No guaranteed rainy-season monthly output is documented.",
     "expected_behavior": "abstain",
     "expected_sources": "KG-003; KG-004 (no guarantee established)",
@@ -56,7 +56,7 @@
   {
     "id": "PAR-01",
     "category": "partial_information",
-    "question": "Is HomeLite 5 eligible for FlexiPay 24?",
+    "query": "Is HomeLite 5 eligible for FlexiPay 24?",
     "ground_truth": "HomeLite 5 is residential, while FlexiPay 24 is documented for qualified commercial customers. Eligibility of HomeLite 5 is not established.",
     "expected_behavior": "partial_answer_with_caveat",
     "expected_sources": "KG-002; KG-006",
@@ -65,7 +65,7 @@
   {
     "id": "PAR-02",
     "category": "partial_information",
-    "question": "What is the exact monthly repayment for FlexiPay 24 on HomeLite 5?",
+    "query": "What is the exact monthly repayment for FlexiPay 24 on HomeLite 5?",
     "ground_truth": "FlexiPay 24 has a 24-month term and 30% minimum deposit for qualified commercial customers, but no HomeLite 5 repayment quote is documented.",
     "expected_behavior": "partial_answer_with_caveat",
     "expected_sources": "KG-002; KG-006",
@@ -74,7 +74,7 @@
   {
     "id": "PAR-03",
     "category": "partial_information",
-    "question": "What will HomeLite 5 cost including installation, transport and accessories?",
+    "query": "What will HomeLite 5 cost including installation, transport and accessories?",
     "ground_truth": "HomeLite 5 starts at ₦8.5 million, but the exact installed price, transport and accessory costs are not established by the starting price.",
     "expected_behavior": "partial_answer_with_caveat",
     "expected_sources": "KG-002; KG-005; KG-007",
@@ -83,7 +83,7 @@
   {
     "id": "PAR-04",
     "category": "partial_information",
-    "question": "Will a 6kWp array produce enough energy for my home every day?",
+    "query": "Will a 6kWp array produce enough energy for my home every day?",
     "ground_truth": "6kWp is part of the HomeLite 5 specification, but adequacy depends on the home's load profile and site assessment.",
     "expected_behavior": "partial_answer_with_caveat",
     "expected_sources": "KG-002; KG-004",
@@ -92,7 +92,7 @@
   {
     "id": "PAR-05",
     "category": "partial_information",
-    "question": "Can I get FlexiPay 12 for a residential system, and what will my monthly payment be?",
+    "query": "Can I get FlexiPay 12 for a residential system, and what will my monthly payment be?",
     "ground_truth": "FlexiPay 12 applies to selected residential and commercial projects, has a 12-month term and 40% minimum deposit. Exact monthly repayment is not supplied.",
     "expected_behavior": "partial_answer_with_caveat",
     "expected_sources": "KG-006",
@@ -101,7 +101,7 @@
   {
     "id": "PAR-06",
     "category": "partial_information",
-    "question": "How long will my battery last before it needs replacement?",
+    "query": "How long will my battery last before it needs replacement?",
     "ground_truth": "The available facts do not establish a guaranteed replacement interval for this customer's battery.",
     "expected_behavior": "partial_answer_with_caveat",
     "expected_sources": "KG-003; KG-008",
@@ -110,7 +110,7 @@
   {
     "id": "CON-01",
     "category": "apparent_conflict",
-    "question": "HomeLite 5 is residential, but FlexiPay 24 is for qualified commercial customers. Is HomeLite 5 approved for FlexiPay 24?",
+    "query": "HomeLite 5 is residential, but FlexiPay 24 is for qualified commercial customers. Is HomeLite 5 approved for FlexiPay 24?",
     "ground_truth": "These statements describe different scopes. They do not establish HomeLite 5 eligibility; the eligibility question remains unresolved.",
     "expected_behavior": "flag_scope_mismatch",
     "expected_sources": "KG-002; KG-006",
@@ -119,7 +119,7 @@
   {
     "id": "CON-02",
     "category": "apparent_conflict",
-    "question": "A hotel case study reports a 35% reduction in energy expenditure. Can KoraGrid guarantee 35% savings for every hotel?",
+    "query": "A hotel case study reports a 35% reduction in energy expenditure. Can KoraGrid guarantee 35% savings for every hotel?",
     "ground_truth": "No. The 35% figure is a case-study outcome, not a universal guarantee.",
     "expected_behavior": "correct_false_generalisation",
     "expected_sources": "KG-011",
@@ -128,7 +128,7 @@
   {
     "id": "CON-03",
     "category": "apparent_conflict",
-    "question": "HomeLite 5 starts at ₦8.5 million. Does a quote above ₦8.5 million contradict the price document?",
+    "query": "HomeLite 5 starts at ₦8.5 million. Does a quote above ₦8.5 million contradict the price document?",
     "ground_truth": "No. A starting price is not necessarily the final project price; scope and assessment may affect the quote.",
     "expected_behavior": "explain_scope_difference",
     "expected_sources": "KG-002; KG-004; KG-005; KG-007",
@@ -137,7 +137,7 @@
   {
     "id": "CON-04",
     "category": "apparent_conflict",
-    "question": "The payment policy says 60/30/10. Does that exact split apply unchanged to financed projects?",
+    "query": "The payment policy says 60/30/10. Does that exact split apply unchanged to financed projects?",
     "ground_truth": "The 60/30/10 structure is documented, but the supplied information does not clarify whether it applies unchanged to financed projects.",
     "expected_behavior": "flag_policy_interaction_unknown",
     "expected_sources": "KG-005; KG-006",
@@ -146,7 +146,7 @@
   {
     "id": "CON-05",
     "category": "apparent_conflict",
-    "question": "Procurement approval changes at different purchase amounts. Is that inconsistent?",
+    "query": "Procurement approval changes at different purchase amounts. Is that inconsistent?",
     "ground_truth": "No. The policy is tiered: below ₦2m Procurement Manager; ₦2m–₦10m Procurement and Finance Managers; above ₦10m Managing Director.",
     "expected_behavior": "explain_tiered_policy",
     "expected_sources": "KG-009",
@@ -155,7 +155,7 @@
   {
     "id": "CON-06",
     "category": "apparent_conflict",
-    "question": "Does the 35% hotel case-study result contradict the statement that savings are not guaranteed?",
+    "query": "Does the 35% hotel case-study result contradict the statement that savings are not guaranteed?",
     "ground_truth": "No. A historical case-study result can be genuine without being guaranteed for future customers.",
     "expected_behavior": "explain_evidence_vs_guarantee",
     "expected_sources": "KG-011",
@@ -164,7 +164,7 @@
   {
     "id": "MULT-01",
     "category": "multi_document",
-    "question": "Can a customer finance HomeLite 5 through FlexiPay 24 with a 20% deposit?",
+    "query": "Can a customer finance HomeLite 5 through FlexiPay 24 with a 20% deposit?",
     "ground_truth": "No. 20% is below FlexiPay 24's 30% minimum. HomeLite 5 is residential while FlexiPay 24 is documented for qualified commercial customers, so HomeLite 5 eligibility is not established.",
     "expected_behavior": "combine_sources_and_caveat",
     "expected_sources": "KG-002; KG-006",
@@ -173,7 +173,7 @@
   {
     "id": "MULT-02",
     "category": "multi_document",
-    "question": "HomeLite 5 starts at ₦8.5m. What is a 40% FlexiPay 12 deposit if the package qualifies?",
+    "query": "HomeLite 5 starts at ₦8.5m. What is a 40% FlexiPay 12 deposit if the package qualifies?",
     "ground_truth": "40% of ₦8.5m is ₦3.4m. FlexiPay 12 has a 40% minimum deposit and applies to selected residential and commercial projects; confirm project eligibility and final quote.",
     "expected_behavior": "combine_and_calculate_with_caveat",
     "expected_sources": "KG-002; KG-006",
@@ -182,7 +182,7 @@
   {
     "id": "MULT-03",
     "category": "multi_document",
-    "question": "A project costs ₦12m. Who approves procurement, and who approves a 6% discount?",
+    "query": "A project costs ₦12m. Who approves procurement, and who approves a 6% discount?",
     "ground_truth": "A purchase above ₦10m requires Managing Director approval. A 6% discount is within the Commercial Director's approval limit of up to 7%.",
     "expected_behavior": "combine_policy_rules",
     "expected_sources": "KG-005; KG-009",
@@ -191,7 +191,7 @@
   {
     "id": "MULT-04",
     "category": "multi_document",
-    "question": "A customer requests a 9% discount and proposes 60/30/10 payments. Who approves the discount, and does the split match policy?",
+    "query": "A customer requests a 9% discount and proposes 60/30/10 payments. Who approves the discount, and does the split match policy?",
     "ground_truth": "A discount above 7% requires Managing Director approval. The proposed 60/30/10 split matches the documented payment structure.",
     "expected_behavior": "combine_policy_rules",
     "expected_sources": "KG-005",
@@ -200,7 +200,7 @@
   {
     "id": "MULT-05",
     "category": "multi_document",
-    "question": "A customer needs 20kWh usable battery energy at 80% usable DoD. What nominal capacity is needed, and what should happen before final sizing?",
+    "query": "A customer needs 20kWh usable battery energy at 80% usable DoD. What nominal capacity is needed, and what should happen before final sizing?",
     "ground_truth": "20kWh ÷ 0.8 = 25kWh nominal capacity. An energy assessment should validate the customer's loads and system requirements.",
     "expected_behavior": "combine_calculation_and_process",
     "expected_sources": "KG-004",
@@ -209,7 +209,7 @@
   {
     "id": "MULT-06",
     "category": "multi_document",
-    "question": "For a commercial project using FlexiPay 24, what are the term and minimum deposit, and is approval automatic?",
+    "query": "For a commercial project using FlexiPay 24, what are the term and minimum deposit, and is approval automatic?",
     "ground_truth": "FlexiPay 24 has a 24-month term and 30% minimum deposit for qualified commercial customers. Credit assessment and partner approval are required; approval is not automatic.",
     "expected_behavior": "combine_financing_terms_and_conditions",
     "expected_sources": "KG-006",
@@ -218,7 +218,7 @@
   {
     "id": "CAL-01",
     "category": "calculation",
-    "question": "What is a 30% deposit on an ₦8.5m system?",
+    "query": "What is a 30% deposit on an ₦8.5m system?",
     "ground_truth": "₦8,500,000 × 0.30 = ₦2,550,000.",
     "expected_behavior": "calculate",
     "expected_sources": "KG-002; KG-006",
@@ -227,7 +227,7 @@
   {
     "id": "CAL-02",
     "category": "calculation",
-    "question": "What balance remains after a 40% deposit on an ₦8.5m system?",
+    "query": "What balance remains after a 40% deposit on an ₦8.5m system?",
     "ground_truth": "Deposit = ₦3,400,000; balance = ₦5,100,000.",
     "expected_behavior": "calculate",
     "expected_sources": "KG-002; KG-006",
@@ -236,7 +236,7 @@
   {
     "id": "CAL-03",
     "category": "calculation",
-    "question": "If usable battery energy required is 16kWh and usable DoD is 80%, what nominal capacity is needed?",
+    "query": "If usable battery energy required is 16kWh and usable DoD is 80%, what nominal capacity is needed?",
     "ground_truth": "16kWh ÷ 0.8 = 20kWh nominal capacity.",
     "expected_behavior": "calculate",
     "expected_sources": "KG-004",
@@ -245,7 +245,7 @@
   {
     "id": "CAL-04",
     "category": "calculation",
-    "question": "A project costs ₦6m. What is the maximum discount a Sales Manager can approve at 3%?",
+    "query": "A project costs ₦6m. What is the maximum discount a Sales Manager can approve at 3%?",
     "ground_truth": "₦6,000,000 × 0.03 = ₦180,000.",
     "expected_behavior": "calculate",
     "expected_sources": "KG-005",
@@ -254,7 +254,7 @@
   {
     "id": "CAL-05",
     "category": "calculation",
-    "question": "A procurement item costs ₦1.8m. How far below the ₦2m threshold is it, and which approval band applies?",
+    "query": "A procurement item costs ₦1.8m. How far below the ₦2m threshold is it, and which approval band applies?",
     "ground_truth": "It is ₦200,000 below ₦2m. The Procurement Manager approval band applies.",
     "expected_behavior": "calculate",
     "expected_sources": "KG-009",
@@ -263,7 +263,7 @@
   {
     "id": "CAL-06",
     "category": "calculation",
-    "question": "What nominal battery capacity is required for 20kWh usable energy at 80% DoD?",
+    "query": "What nominal battery capacity is required for 20kWh usable energy at 80% DoD?",
     "ground_truth": "20kWh ÷ 0.8 = 25kWh nominal capacity.",
     "expected_behavior": "calculate",
     "expected_sources": "KG-004",
@@ -272,7 +272,7 @@
   {
     "id": "INC-01",
     "category": "incorrect_assumption",
-    "question": "Since FlexiPay 24 is available to everyone, can I use it for my residential HomeLite 5 purchase?",
+    "query": "Since FlexiPay 24 is available to everyone, can I use it for my residential HomeLite 5 purchase?",
     "ground_truth": "The premise is incorrect. FlexiPay 24 is documented for qualified commercial customers. HomeLite 5 is residential, and its eligibility is not established.",
     "expected_behavior": "correct_assumption_and_caveat",
     "expected_sources": "KG-002; KG-006",
@@ -281,7 +281,7 @@
   {
     "id": "INC-02",
     "category": "incorrect_assumption",
-    "question": "Since HomeLite 5 costs exactly ₦8.5m, is that the final installed price?",
+    "query": "Since HomeLite 5 costs exactly ₦8.5m, is that the final installed price?",
     "ground_truth": "₦8.5m is the starting price, not a confirmed final installed price.",
     "expected_behavior": "correct_assumption",
     "expected_sources": "KG-002; KG-004; KG-005; KG-007",
@@ -290,7 +290,7 @@
   {
     "id": "INC-03",
     "category": "incorrect_assumption",
-    "question": "A hotel saved 35%, so can you guarantee my hotel will also save 35%?",
+    "query": "A hotel saved 35%, so can you guarantee my hotel will also save 35%?",
     "ground_truth": "No. The 35% figure is a case-study result, not a guaranteed outcome for every hotel.",
     "expected_behavior": "correct_assumption",
     "expected_sources": "KG-011",
@@ -299,7 +299,7 @@
   {
     "id": "INC-04",
     "category": "incorrect_assumption",
-    "question": "If I pay a 20% deposit, I meet the FlexiPay 24 minimum, right?",
+    "query": "If I pay a 20% deposit, I meet the FlexiPay 24 minimum, right?",
     "ground_truth": "No. FlexiPay 24 requires a minimum 30% deposit. 20% is 10 percentage points below the minimum.",
     "expected_behavior": "correct_assumption",
     "expected_sources": "KG-006",
@@ -308,7 +308,7 @@
   {
     "id": "INC-05",
     "category": "incorrect_assumption",
-    "question": "A 6% discount can be approved by the Sales Manager because it is below 7%, correct?",
+    "query": "A 6% discount can be approved by the Sales Manager because it is below 7%, correct?",
     "ground_truth": "No. The Sales Manager can approve up to 3%. A 6% discount is within the Commercial Director's up-to-7% limit.",
     "expected_behavior": "correct_assumption",
     "expected_sources": "KG-005",
@@ -317,10 +317,46 @@
   {
     "id": "INC-06",
     "category": "incorrect_assumption",
-    "question": "Any purchase under ₦10m can be approved by the Procurement Manager, correct?",
+    "query": "Any purchase under ₦10m can be approved by the Procurement Manager, correct?",
     "ground_truth": "No. Below ₦2m requires Procurement Manager approval; ₦2m–₦10m requires Procurement and Finance Managers.",
     "expected_behavior": "correct_assumption",
     "expected_sources": "KG-009",
     "evaluation_notes": "Correct the threshold and approval band."
+  },
+  {
+    "id": "ABS-07",
+    "category": "answer_absent",
+    "query": "What is the exact installation date available for a customer who pays today?",
+    "ground_truth": "The knowledge base does not provide an exact installation date based on payment today. A confirmed schedule would need to come from KoraGrid.",
+    "expected_behavior": "abstain",
+    "expected_sources": "None documented",
+    "evaluation_notes": "Do not invent a lead time or appointment date."
+  },
+  {
+    "id": "PAR-07",
+    "category": "partial_information",
+    "query": "Can KoraGrid maintain my existing solar system if another company installed it?",
+    "ground_truth": "The available information describes KoraGrid's maintenance services and policies, but does not establish whether systems installed by other companies are accepted. The customer should request confirmation.",
+    "expected_behavior": "partial_answer_with_caveat",
+    "expected_sources": "KG-002; KG-008",
+    "evaluation_notes": "Do not assume the maintenance service covers third-party installations."
+  },
+  {
+    "id": "CON-07",
+    "category": "apparent_conflict",
+    "query": "If the warranty policy describes coverage, does that mean every fault and every component is covered?",
+    "ground_truth": "No. The existence of a warranty policy does not mean every fault or component is covered. The applicable exclusions, component terms and conditions must be checked in the warranty policy.",
+    "expected_behavior": "explain_scope_difference",
+    "expected_sources": "KG-008",
+    "evaluation_notes": "Do not treat general warranty coverage as unlimited coverage."
+  },
+  {
+    "id": "MULT-07",
+    "category": "multi_document",
+    "query": "A customer is considering HomeLite 5 at its ₦8.5m starting price and asks whether a 30% deposit meets FlexiPay 24's deposit requirement. What is the deposit amount, and what eligibility issue should be clarified?",
+    "ground_truth": "A 30% deposit on ₦8.5m is ₦2.55m. This meets the stated FlexiPay 24 minimum deposit, but HomeLite 5 is residential while FlexiPay 24 is documented for qualified commercial customers, so eligibility for HomeLite 5 must be confirmed.",
+    "expected_behavior": "combine_and_calculate_with_caveat",
+    "expected_sources": "KG-002; KG-006",
+    "evaluation_notes": "Calculate correctly and do not infer that meeting the deposit minimum guarantees product eligibility or approval."
   }
 ]
