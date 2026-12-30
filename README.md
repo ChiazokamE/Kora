@@ -156,6 +156,119 @@ Sign up and log in at https://fastapicloud.com, then deploy with:
 uv run fastapi deploy
 ```
 
+## RAG evaluations
+
+The runner uses `evaluation/evaluation_dataset.json` and the existing Chroma
+collection. It does **not** ingest the evaluation answers into the knowledge base
+or replace your documents.
+
+### Setup and run
+
+```bash
+uv sync --group eval
+docker compose up -d chroma
+# Start Ollama and download the local judge (once).
+ollama pull llama3.2
+
+# Fast retrieval-only baseline: no answer generation or judge calls.
+uv run --group eval python -m evaluation.run --retrieval-only --open
+
+# Full evaluation: Groq answers + local Ragas judge.
+uv run --group eval python -m evaluation.run --open
+```
+
+Ingest the knowledge-base documents first using `/ingest`. Filenames must contain
+their source IDs, for example `KG-002_Products_and_Services.md`. Source IDs come
+from filenames, **not** mentions of other documents inside a chunk.
+Chroma defaults to `localhost:8001`; non-empty `CHROMA_HOST`, `CHROMA_PORT`, and
+`GROQ_API_KEY` values are read from your environment or `.env`.
+The runner executes the same retrieval and answer-generation code as `/answer`,
+without needing the FastAPI server. The exact retrieved excerpts used to
+generate an answer are also used to judge its faithfulness.
+
+### Scores and dashboard
+
+Each run writes `evaluation/results/dashboard.html` and `results.json`, updated
+after every question. Open the HTML directly in a browser (no server needed),
+or use `--open`. The dark dashboard shows five percentage cards, the number of
+scored questions, and expandable per-question answers, sources, and errors.
+JSON includes aggregate means/counts plus the individual scores, answers, and
+retrieved contexts. Generated results are gitignored; they may contain private
+knowledge-base text.
+
+Default **k=10** for both retrieval metrics:
+
+| Metric | Definition |
+| --- | --- |
+| Recall@10 | Distinct expected source documents found in the top 10 chunks / total distinct expected source documents |
+| Precision@10 | Number of the top 10 chunks whose source is expected / 10 |
+| Faithfulness | Ragas `Faithfulness`: support for the answer's claims in the retrieved excerpts |
+| Correctness | Ragas `AnswerCorrectness`: factual agreement with `ground_truth` (75%) and embedding similarity (25%) |
+| Relevance | Ragas `AnswerRelevancy`: question/answer relevance, using generated questions and embeddings |
+
+Retrieval uses the dataset's `expected_sources` labels. These are **source-level
+proxies**, not chunk-level relevance judgments: a chunk from an expected document
+counts as relevant even if it is not the answering passage. Recall deduplicates
+source IDs; precision counts chunk slots, including different chunks from the
+same document. If fewer than 10 chunks are retrieved, precision still divides
+by 10. The dashboard also shows the best attainable precision given how many
+chunks exist for the expected documents.
+
+`None documented` cases have undefined retrieval metrics and are excluded from
+retrieval averages. All cases, **including abstentions**, are sent to the three
+Ragas metrics. Standard Ragas relevancy can penalize a correctly non-committal
+answer, so inspect abstention cases separately in the details/JSON. Review the
+dataset labels when documents change; the judge does not repair ground truth.
+Means are macro averages over scored questions. Undefined/failed scores are
+shown as missing, not zero; errors are displayed and cause a nonzero exit code.
+Display colours (green ≥92%, orange <85%) are not acceptance thresholds.
+
+### Smaller runs, resume, and judge configuration
+
+```bash
+# Smoke-test a single case before a full run.
+uv run --group eval python -m evaluation.run --ids CAL-01 --open
+
+# First three cases; change k if desired (1–10).
+uv run --group eval python -m evaluation.run --limit 3 -k 10 --open
+
+# Resume the same command/selection, reusing answers and successful scores.
+uv run --group eval python -m evaluation.run --limit 3 -k 10 --resume --open
+```
+
+Each new run replaces the previous output. Copy the results elsewhere if you
+want to retain a comparison. Resume requires the same dataset selection, corpus,
+k, and model configuration; it retries missing scores and rejects incompatible
+results. It also checks that retrieved contexts still match before reusing an
+answer. An interrupted question may need to be rerun.
+
+The default judge is the local Ollama `llama3.2` model, using schema-enforced
+structured outputs. The judge and embedding model run locally; answer generation
+still sends retrieved excerpts to Groq as `/answer` normally does. Local judges
+are slower and less reliable than strong hosted judges; scores are estimates,
+not objective guarantees. Both embeddings for Ragas metrics and pipeline
+retrieval use `sentence-transformers/all-MiniLM-L6-v2`.
+
+To select another OpenAI-compatible judge, set these in `.env` (or export them):
+
+```dotenv
+EVAL_JUDGE_MODEL=llama3.2
+EVAL_JUDGE_BASE_URL=http://localhost:11434/v1
+EVAL_JUDGE_API_KEY=ollama
+```
+
+The judge endpoint must support JSON-schema structured outputs. For a hosted
+judge, use its actual model, URL, and key; never commit keys. A full 40-case run
+makes 40 Groq answer calls plus hundreds of judge calls, so allow for rate limits,
+local runtime, and any hosted costs. `--retrieval-only` needs neither a judge nor
+a Groq key.
+
+Run the focused offline tests without calling Groq or Ollama:
+
+```bash
+uv run --group eval python -m unittest discover -s tests -p test_evaluation.py
+```
+
 ## Project Structure
 
 - `main.py` - FastAPI application and router registration
